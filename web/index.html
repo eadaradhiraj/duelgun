@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GUNDUEL — Blocky 1v1 Gunfight &amp; Receding Zone</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- LOBBY OVERLAY -->
+  <div id="lobby">
+    <div class="lobby-card">
+      <header class="lobby-header">
+        <div class="title-block">
+          <h1>GUNDUEL</h1>
+          <span class="badge-tag">VOXEL EDITION</span>
+        </div>
+        <p class="subtitle">1v1 Identical Loadouts &bull; Receding World Border &bull; Rust + WASM + Serverless WebRTC</p>
+      </header>
+
+      <section class="setting-row">
+        <div class="setting-group">
+          <label for="best-of-input">Match Format &mdash; Best of</label>
+          <div class="best-of-presets">
+            <button class="bo-btn" data-bo="1">1</button>
+            <button class="bo-btn" data-bo="3">3</button>
+            <button class="bo-btn active" data-bo="5">5</button>
+            <button class="bo-btn" data-bo="7">7</button>
+            <button class="bo-btn" data-bo="9">9</button>
+            <button class="bo-btn" data-bo="11">11</button>
+            <input id="best-of-input" type="number" min="1" max="15" step="2" value="5" title="Custom odd Best-of-N (1-15)" />
+          </div>
+        </div>
+        <div class="setting-group">
+          <label>Arena</label>
+          <div class="map-presets">
+            <button class="map-btn active" data-map="courtyard" title="Symmetric 3-lane courtyard">Courtyard</button>
+            <button class="map-btn" data-map="urban" title="Multi-room building with windows, hallways, and open atrium">Urban Building</button>
+            <button class="map-btn" data-map="jungle" title="Dense jungle with hideable bushes, thick tree trunks, and mossy ruins">Jungle Ruins</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="mode-grid">
+        <!-- VS AI -->
+        <div class="mode-box">
+          <div class="mode-icon icon-sword"></div>
+          <h3>Player vs AI</h3>
+          <p>Full Best-of-N duel against zone-aware blocky AI with identical loadouts.</p>
+          <div class="ai-diff-row">
+            <label for="ai-diff">Difficulty:</label>
+            <select id="ai-diff">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+          <button id="btn-vs-ai" class="primary-btn">Start vs AI</button>
+        </div>
+
+        <!-- P2P HOST -->
+        <div class="mode-box">
+          <div class="mode-icon icon-emerald"></div>
+          <h3>P2P Host (Create)</h3>
+          <p>Zero-server WebRTC. Generate an Offer Code and send it to your opponent.</p>
+          <button id="btn-host-create" class="primary-btn">Create Offer Code</button>
+          <div id="host-p2p-panel" class="p2p-panel hidden">
+            <textarea id="host-offer" readonly rows="2" placeholder="Generating offer..."></textarea>
+            <button id="btn-copy-offer" class="small-btn">Copy Offer Code</button>
+            <textarea id="host-answer" rows="2" placeholder="Paste Guest's Answer Code here..."></textarea>
+            <button id="btn-host-connect" class="primary-btn">Connect &amp; Start</button>
+          </div>
+        </div>
+
+        <!-- P2P GUEST -->
+        <div class="mode-box">
+          <div class="mode-icon icon-diamond"></div>
+          <h3>P2P Guest (Join)</h3>
+          <p>Paste the Host's Offer Code, then send back your Answer Code.</p>
+          <textarea id="guest-offer" rows="2" placeholder="Paste Host's Offer Code here..."></textarea>
+          <button id="btn-guest-join" class="primary-btn">Generate Answer</button>
+          <div id="guest-p2p-panel" class="p2p-panel hidden">
+            <textarea id="guest-answer" readonly rows="2"></textarea>
+            <button id="btn-copy-answer" class="small-btn">Copy Answer Code</button>
+            <span id="guest-status" class="status-text">Waiting for Host to connect...</span>
+          </div>
+        </div>
+
+        <!-- PRACTICE -->
+        <div class="mode-box">
+          <div class="mode-icon icon-tnt"></div>
+          <h3>Solo Range</h3>
+          <p>Test voxel weapons, movement, TNT frags, smoke, flash, and the border.</p>
+          <button id="btn-practice" class="secondary-btn">Enter Solo Range</button>
+        </div>
+      </div>
+
+      <footer class="controls-bar">
+        <span><b>WASD</b> Move</span>
+        <span><b>Shift</b> Sprint</span>
+        <span><b>C / Ctrl</b> Crouch</span>
+        <span><b>Space</b> Jump</span>
+        <span><b>LMB</b> Fire</span>
+        <span><b>RMB</b> ADS</span>
+        <span><b>1 / 2</b> Weapons</span>
+        <span><b>G / 3</b> Utility</span>
+        <span><b>R</b> Reload</span>
+        <span><b>Tab</b> Scoreboard</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- GAME VIEWPORT -->
+  <div id="game-container" class="hidden">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- VFX Overlays -->
+    <div id="flash-overlay"></div>
+    <div id="zone-vignette"></div>
+    <div id="bush-vignette"></div>
+    <div id="dmg-indicator"></div>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-top-left">
+        <canvas id="radar-canvas" width="156" height="156"></canvas>
+      </div>
+
+      <div class="hud-top-center">
+        <div class="score-pill">
+          <span class="you-score">YOU <b id="score-you">0</b></span>
+          <span class="round-meta" id="round-meta">ROUND 1 &bull; BO5</span>
+          <span class="opp-score"><b id="score-opp">0</b> OPP</span>
+        </div>
+        <div class="sub-pills">
+          <div class="zone-pill" id="zone-pill">BORDER PHASE 1 &bull; 0:35</div>
+          <div class="kit-pill" id="kit-pill">KIT: RIFLEMAN</div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="badge-row">
+          <div id="rtt-badge" class="hidden">0 ms</div>
+          <div id="fps-badge">60 FPS</div>
+        </div>
+        <div id="killfeed"></div>
+      </div>
+
+      <!-- Crisp Crosshair & Hitmarker -->
+      <div id="crosshair">
+        <div class="ch-tick ch-top"></div>
+        <div class="ch-tick ch-bot"></div>
+        <div class="ch-tick ch-left"></div>
+        <div class="ch-tick ch-right"></div>
+        <div class="ch-dot"></div>
+      </div>
+      <div id="hitmarker" class="hidden"></div>
+
+      <!-- Center Banners -->
+      <div id="center-banner" class="hidden"></div>
+      <div id="scoreboard" class="hidden">
+        <div class="sb-header">
+          <span id="sb-mode">PLAYER VS AI</span>
+          <span id="sb-map">COURTYARD</span>
+          <span id="sb-format">BEST OF 5</span>
+        </div>
+        <div class="sb-scores">
+          <div class="sb-col you"><span>YOU</span><b id="sb-you">0</b></div>
+          <div class="sb-mid">ROUND <b id="sb-round">1</b></div>
+          <div class="sb-col opp"><span>OPP</span><b id="sb-opp">0</b></div>
+        </div>
+        <div class="sb-kit">
+          <div class="sb-kit-title">ACTIVE KIT: <b id="sb-kit-name">RIFLEMAN</b></div>
+          <div class="sb-kit-items">
+            <span>Primary: <b id="sb-primary">AK-47 Tactical</b></span>
+            <span>Secondary: <b id="sb-secondary">P226 Sidearm</b></span>
+            <span>Utility: <b id="sb-util">Frag Grenade</b></span>
+          </div>
+        </div>
+        <div class="sb-rotation">R1 Rifleman &bull; R2 Breacher &bull; R3 Marksman &bull; R4 CQC</div>
+      </div>
+      <div id="match-end-modal" class="hidden">
+        <h2 id="match-end-title">VICTORY</h2>
+        <p id="match-end-sub">Final Score 3 - 1</p>
+        <div class="end-btns">
+          <button id="btn-rematch" class="primary-btn">Rematch</button>
+          <button id="btn-lobby" class="secondary-btn">Back to Lobby</button>
+        </div>
+      </div>
+
+      <div id="lock-prompt">Click viewport to lock mouse &amp; aim &bull; ESC for cursor</div>
+
+      <!-- Bottom-Center Minecraft Hotbar Cluster -->
+      <div class="hud-bottom-dock">
+        <div class="dock-top-row">
+          <div class="hp-panel">
+            <div class="hp-label">HP <b id="hp-val">100</b></div>
+            <div class="hp-bar-bg">
+              <div id="hp-bar-fill"></div>
+              <div class="hp-segments"></div>
+            </div>
+            <div id="zone-warn" class="hidden">OUTSIDE WORLD BORDER!</div>
+            <div id="stealth-badge" class="hidden">HIDDEN IN BUSH</div>
+          </div>
+
+          <div class="ammo-panel">
+            <div class="weapon-name" id="weapon-name">AK-47 Tactical</div>
+            <div class="ammo-readout"><b id="ammo-mag">30</b> / <span id="ammo-res">90</span></div>
+          </div>
+        </div>
+
+        <div class="hotbar">
+          <div id="slot-1" class="hotbar-slot active">
+            <span class="slot-key">1</span>
+            <span class="slot-name" id="slot-1-name">AK-47</span>
+          </div>
+          <div id="slot-2" class="hotbar-slot">
+            <span class="slot-key">2</span>
+            <span class="slot-name" id="slot-2-name">P226</span>
+          </div>
+          <div id="slot-util" class="hotbar-slot util-slot">
+            <span class="slot-key">G</span>
+            <span class="slot-name" id="slot-util-name">Frag</span>
+            <span class="slot-count" id="slot-util-count">1</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
