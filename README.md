@@ -57,10 +57,6 @@ cargo check --target wasm32-unknown-unknown
 node --check web/main.js
 ```
 
-## Deployment
-
-Pushes to `main` automatically build `web/pkg/` and deploy `web/` to **GitHub Pages** via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). Enable **Settings → Pages → Source: GitHub Actions** once in the GitHub repository settings.
-
 ## Architecture
 
 See [SPEC.md](SPEC.md) for the full design and technical specification.

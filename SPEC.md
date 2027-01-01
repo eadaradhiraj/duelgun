@@ -88,8 +88,6 @@ Three **symmetric `80m × 80m` arenas** selectable in the lobby (and synced from
 ### Directory Structure
 ```text
 duelgun/
-├── .github/workflows/
-│   └── deploy.yml          # GitHub Pages build & deploy workflow (wasm-pack -> web/)
 ├── Cargo.toml              # Rust crate (wasm-bindgen, web-sys, js-sys, serde)
 ├── README.md               # Quick start, features, controls, and deployment guide
 ├── SPEC.md                 # This specification
@@ -164,4 +162,4 @@ duelgun/
 3. **Milestone 3 — Utility & Receding Zone**: Frag/Smoke/Flashbang physics & VFX, multi-phase Blue Zone cylinder & damage ticks.
 4. **Milestone 4 — Match Loop, AI & Practice Mode**: Configurable Best of N state machine, loadout rotation, tactical AI (Easy/Medium/Hard), HUD, mini-radar, `Tab` scoreboard, solo practice mode.
 5. **Milestone 5 — Serverless WebRTC P2P**: Offer/Answer copy-paste UI with map & Best-of-N sync, dual unreliable/reliable DataChannels, RTT ping, synchronized rematch, Host-authoritative sync + Guest prediction/reconciliation, viewer-relative audio & killfeed.
-6. **Milestone 6 — Multi-Map Expansion, Verification & Deploy**: Urban Building (multi-room interior + atrium) and Jungle Ruins (tree cover + hideable bushes + AI stealth), Rust unit tests, headless Chromium WebGL2 & two-tab WebRTC verification, `README.md`, and GitHub Pages CI/CD workflow.
+6. **Milestone 6 — Multi-Map Expansion & Verification**: Urban Building (multi-room interior + atrium) and Jungle Ruins (tree cover + hideable bushes + AI stealth), Rust unit tests, headless Chromium WebGL2 & two-tab WebRTC verification, and `README.md`.
