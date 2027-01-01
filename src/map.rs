@@ -988,9 +988,9 @@ impl ArenaMap {
         add_sym(0.0, 0.72, 27.5, 4.6, 1.44, 0.9, Tile::MossyStone, false, true);
         add_sym(8.5, 1.1, 21.0, 2.8, 2.2, 1.0, Tile::MossyStone, false, true);
         add_sym(-26.5, 1.1, 6.0, 1.0, 2.2, 4.2, Tile::MossyStone, false, true);
-        // Warm amber ruin lanterns
-        add_sym(2.6, 1.8, 27.5, 0.55, 0.55, 0.55, Tile::Lantern, true, false);
-        add_sym(8.5, 2.5, 21.0, 0.55, 0.55, 0.55, Tile::Lantern, true, false);
+        // Warm amber ruin lanterns seated flush atop mossy stone walls
+        add_sym(1.95, 1.715, 27.5, 0.55, 0.55, 0.55, Tile::Lantern, true, false);
+        add_sym(8.5, 2.475, 21.0, 0.55, 0.55, 0.55, Tile::Lantern, true, false);
 
         // Wildflowers popping against emerald moss
         for (fx, fz, tile) in [

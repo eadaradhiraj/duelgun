@@ -61,11 +61,22 @@ Each round assigns both players an identical kit from the rotation pool:
 
 ## 4. Arena Design
 
-A **symmetric 3-lane tactical compound** (`80m x 80m` playable area) with clear sightlines and cover:
-- **Center**: Low concrete barriers, sandbag/crate clusters, and a central elevated platform.
-- **Flanks**: Shipping containers, warehouse walls, and angled peek corridors.
-- **Spawns**: Opposite corners/ends with mirrored cover so neither player has a spawn advantage.
-- **Visuals**: Crisp **Minecraft-style voxel graphics** powered by a procedural `16×16` pixel-art texture atlas (`GL::NEAREST`), daylight sky gradient with a square sun, drifting blocky clouds, rolling outer hills, stone-brick battlements, oak trees, gold-trimmed central lantern shrine, wildflowers, voxel particles, muzzle flash, and an animated diagonal cyan **world-border Blue Zone**.
+Three **symmetric `80m × 80m` arenas** selectable in the lobby (and synced from Host to Guest in the WebRTC Offer payload), each with its own sky gradient, horizon fog color, and mini-radar styling:
+
+1. **Courtyard** (`MapId::Courtyard`):
+   - **Center**: Low concrete/stone-brick barriers, crate clusters, and a central elevated lantern shrine platform (`0.44m` step-up).
+   - **Flanks**: Red/blue wool mid-lane bunkers, warehouse pillars, and oak trees.
+   - **Spawns**: Opposite ends with mirrored cover and stone-brick perimeter battlements with corner watchtowers.
+2. **Urban Building** (`MapId::Urban`):
+   - **Interior**: Multi-room symmetric building with 4 corner rooms (hardwood & slate-blue office carpet), 2 mid-flank rooms (tiled floors & counters), acoustic ceilings with glowing lights, wide doorways (`2.4m–5.0m`), and peekable windows (`y = 1.05..2.6m`).
+   - **Atrium**: Open-air central atrium (`11.2m × 13m`) bringing daylight and vertical grenade arcs into the final circle.
+   - **Exterior**: Asphalt streets, concrete sidewalks, Jersey barriers, parked voxel delivery vans, street lamps, and distant skyscraper silhouettes.
+3. **Jungle Ruins** (`MapId::Jungle`):
+   - **Hard Cover**: 20 symmetric thick colliding mahogany tree trunks (`1.35–1.6m` wide) with high overhead canopies, fallen mossy logs, broken mossy stone walls, and a central mossy stone shrine.
+   - **Hideable Bushes**: 24 layered bush clusters (`collides: false`, `conceal: true`) rendered with dense seamless `16×16` foliage textures. Back-face culling lets players inside see out clearly while remaining visually concealed from outside.
+   - **Stealth Feedback & AI Integration**: Stepping inside a bush activates the `HIDDEN IN BUSH` HUD badge and subtle leafy vignette; the AI cannot see a concealed player unless within `5.5m` or the player just fired (`muzzle_flash > 0.0`).
+
+- **Visuals**: Crisp **Minecraft-style voxel graphics** powered by a procedural `16×16` pixel-art texture atlas (`GL::NEAREST`, `256×256` RGBA with Courtyard, Urban, Jungle, and soldier tiles), square sun, drifting blocky clouds, voxel particles, muzzle flash, and an animated diagonal cyan **world-border Blue Zone**.
 - **Character Rendering & Performance (60+ FPS Minimum)**:
   - Articulated **blocky Minecraft-style humanoid meshes** (~200–400 triangles: pixel-art face with overhanging tactical helmet, plate-carrier torso, aim-pitched arms holding multi-part voxel weapons, animated legs, drop shadow, and red hurt flash) that align 1:1 with the Head/Torso/Limb hitboxes.
   - Static arena geometry is batched into a single VBO/VAO in WebGL2, keeping draw calls minimal so the renderer easily maintains **60+ FPS** (and scales to 120/144Hz displays) decoupled from the 60Hz fixed simulation tick.
@@ -76,40 +87,46 @@ A **symmetric 3-lane tactical compound** (`80m x 80m` playable area) with clear 
 
 ### Directory Structure
 ```text
-gunduel/
+duelgun/
+├── .github/workflows/
+│   └── deploy.yml          # GitHub Pages build & deploy workflow (wasm-pack -> web/)
 ├── Cargo.toml              # Rust crate (wasm-bindgen, web-sys, js-sys, serde)
+├── README.md               # Quick start, features, controls, and deployment guide
 ├── SPEC.md                 # This specification
 ├── build.sh                # wasm-pack build script -> web/pkg/
 ├── src/
-│   ├── lib.rs              # WASM entrypoints, game loop, input/state bindings
+│   ├── lib.rs              # WASM entrypoints, viewer-relative audio/killfeed, HUD state
 │   ├── math.rs             # Vec3, Mat4, Ray, AABB intersection utilities
-│   ├── map.rs              # Symmetric arena geometry & collision AABBs
+│   ├── map.rs              # Courtyard, Urban Building, Jungle Ruins maps, bush concealment & collision
 │   ├── weapons.rs          # Weapon stats, loadout presets, recoil/spread
 │   ├── utility.rs          # Frag, Smoke, Flashbang physics & effects
-│   ├── zone.rs             # Multi-phase receding Blue Zone logic
-│   ├── sim.rs              # 60Hz fixed-timestep simulation & round state machine
-│   ├── ai.rs               # Tactical AI controller (zone awareness, cover, combat, utility)
-│   ├── net.rs              # Binary/compact packet serialization for P2P sync
-│   ├── textures.rs         # Procedural 16x16 Minecraft-style pixel texture atlas
-│   └── renderer.rs         # WebGL2 3D renderer (world, sky, players, viewmodel, VFX, zone)
+│   ├── zone.rs             # Multi-phase receding Blue Zone logic (starts at Phase 1)
+│   ├── sim.rs              # 60Hz fixed-timestep simulation, round state machine, tagged audio events
+│   ├── ai.rs               # Tactical AI (zone awareness, 3-ray obstacle avoidance, bush stealth, combat)
+│   ├── net.rs              # Snapshot serialization & Guest reconciliation
+│   ├── textures.rs         # Procedural 16x16 pixel texture atlas (Courtyard, Urban, Jungle, soldier tiles)
+│   └── renderer.rs         # WebGL2 3D renderer (per-map sky/fog, alpha cutout, world, players, viewmodel, VFX, zone)
 └── web/
-    ├── index.html          # Lobby, WebRTC Offer/Answer modal, HUD, Canvas
-    ├── style.css           # Tactical dark UI, crosshair, hitmarkers, flash overlay
-    ├── main.js             # Pointer Lock, WebAudio synth, WebRTC DataChannel, RAF loop
-    └── pkg/                # Generated by wasm-pack
+    ├── index.html          # Lobby (Best-of-N + Arena selector), WebRTC UI, HUD, Tab scoreboard
+    ├── style.css           # Voxel-beveled tactical UI, crosshair, hitmarkers, flash/zone/bush vignettes
+    ├── main.js             # Pointer Lock, WebAudio synth, dual-channel WebRTC, RTT ping, per-map radar, RAF loop
+    └── pkg/                # Generated by wasm-pack (gitignored)
 ```
 
 ### Networking Model (Host-Authoritative Serverless WebRTC)
 - **Signaling**: Zero server.
-  1. Host creates `RTCPeerConnection` + two `RTCDataChannel`s (`unreliable` for 60Hz inputs/snapshots, `reliable` for round/match events), gathers ICE candidates (`stun:stun.l.google.com:19302`), and outputs a compact Base64 **Offer Code**.
-  2. Guest pastes Offer Code, generates an **Answer Code**, and sends it back.
+  1. Host creates `RTCPeerConnection` + two `RTCDataChannel`s:
+     - `gunduel` (`ordered: false, maxRetransmits: 0`): 60Hz Guest inputs and Host state snapshots.
+     - `gunduel-ctrl` (`ordered: true`): lightweight `ping`/`pong` RTT measurement and synchronized `rematch` signals.
+     Host gathers ICE candidates (`stun:stun.l.google.com:19302`) and outputs a compact Base64 **Offer Code** embedding `{ sdp, bo, map }`.
+  2. Guest pastes Offer Code (auto-applying Host's Best-of-N and Arena), generates an **Answer Code**, and sends it back.
   3. Host pastes Answer Code -> P2P connection established.
 - **Authority & Sync**:
-  - **Host** runs the authoritative 60Hz simulation (hit-reg, grenades, zone damage, round transitions) and broadcasts state snapshots at 30–60Hz.
-  - **Guest** sends input packets (`WASD`, yaw/pitch, fire, ADS, reload, utility, crouch, jump) every frame/tick, performs local camera/movement prediction, and smoothly interpolates remote player & projectile states.
+  - **Host** runs the authoritative 60Hz simulation (hit-reg, grenades, zone damage, round transitions) and broadcasts state snapshots (including player-tagged `AudioEvent`s and `@P0`/`@P1` killfeed tokens translated per viewer in `lib.rs`) at up to 60Hz.
+  - **Guest** sends input packets (`WASD`, yaw/pitch, fire, ADS, reload, utility, crouch, jump) every frame/tick, performs local camera/movement prediction (including Freeze-phase look), and smoothly reconciles remote player, projectile, recoil, hitmarker, and damage-direction states.
 - **Player vs AI Mode**:
   - Full 1v1 Best-of-N matches against a tactical AI opponent running in the Rust/WASM simulation (selectable difficulty: **Easy**, **Medium**, **Hard**).
-  - The AI receives the **exact same preassigned loadout**, navigates arena cover, moves inward to stay inside the receding Blue Zone, peeks/strafe-shoots when it has line of sight, reloads, and throws utility (Frag/Smoke/Flash).
+  - The AI receives the **exact same preassigned loadout**, steers around obstacles/doorways with 3-ray whisker probes, moves inward to stay inside the receding Blue Zone, respects Jungle bush stealth unless within `5.5m` or the player just fired, peeks/strafe-shoots when it has line of sight, reloads, and throws utility (Frag/Smoke/Flash).
 - **Local Practice / Range Mode**:
   - Single-player range mode to test weapons, movement, utility, and the receding zone freely.
 
@@ -132,11 +149,11 @@ gunduel/
 
 ### HUD Elements
 - **Top Center**: Round Score (`YOU 1 - 0 OPP`), Round Timer, Zone Phase & Shrink Countdown.
-- **Bottom Left**: Health bar (`100 HP`), Zone warning indicator when outside circle.
+- **Bottom Left**: Health bar (`100 HP`), Zone warning indicator when outside circle, `HIDDEN IN BUSH` stealth indicator (+ subtle green edge vignette) when concealed in Jungle foliage.
 - **Bottom Right**: Current Weapon name, Ammo (`30 / 90`), Secondary & Utility icons.
-- **Center**: Dynamic Crosshair (expands with movement/recoil, hides/tightens on ADS), Hitmarkers (white body, red headshot), Damage direction indicator.
-- **Top Right**: Compact Killfeed / Round Events & Ping (`RTT ms`).
-- **Mini-Radar (Top Left)**: Shows player position, facing direction, and current + next Blue Zone circles.
+- **Center**: Dynamic Crosshair (expands with movement/recoil, hides/tightens on ADS), Hitmarkers (white body, red headshot), Damage direction indicator, `Tab` Scoreboard & Active Loadout overlay.
+- **Top Right**: Compact Killfeed / Round Events, FPS badge, and Ping (`RTT ms`, shown in P2P mode).
+- **Mini-Radar (Top Left)**: Per-map terrain styling showing cover, room layouts (Urban omits overhead roofs), bush clusters & tree trunks (Jungle), player position, facing direction, and current + next Blue Zone circles.
 
 ---
 
@@ -145,6 +162,6 @@ gunduel/
 1. **Milestone 1 — Project & 3D Engine Core**: `Cargo.toml`, `wasm-pack` build, WebGL2 renderer, symmetric 3D arena, FPS camera, movement & AABB collision.
 2. **Milestone 2 — Gunplay & Audio**: Loadout presets, raycast hit-reg, tracers, muzzle flash, first-person weapon viewmodel, opponent 3D character model, WebAudio procedural SFX.
 3. **Milestone 3 — Utility & Receding Zone**: Frag/Smoke/Flashbang physics & VFX, multi-phase Blue Zone cylinder & damage ticks.
-4. **Milestone 4 — Match Loop, AI & Practice Mode**: Configurable Best of N state machine, loadout rotation, tactical AI (Easy/Medium/Hard), HUD, mini-radar, solo practice mode.
-5. **Milestone 5 — Serverless WebRTC P2P**: Offer/Answer copy-paste UI, unreliable/reliable DataChannels, Host-authoritative sync + Guest interpolation.
-6. **Milestone 6 — Verification & Polish**: Compile check, two-tab P2P verification, hitmarker/flashbang polish.
+4. **Milestone 4 — Match Loop, AI & Practice Mode**: Configurable Best of N state machine, loadout rotation, tactical AI (Easy/Medium/Hard), HUD, mini-radar, `Tab` scoreboard, solo practice mode.
+5. **Milestone 5 — Serverless WebRTC P2P**: Offer/Answer copy-paste UI with map & Best-of-N sync, dual unreliable/reliable DataChannels, RTT ping, synchronized rematch, Host-authoritative sync + Guest prediction/reconciliation, viewer-relative audio & killfeed.
+6. **Milestone 6 — Multi-Map Expansion, Verification & Deploy**: Urban Building (multi-room interior + atrium) and Jungle Ruins (tree cover + hideable bushes + AI stealth), Rust unit tests, headless Chromium WebGL2 & two-tab WebRTC verification, `README.md`, and GitHub Pages CI/CD workflow.

@@ -186,7 +186,20 @@ async function startMatch(mode, bo = bestOf, aiDiff = 'medium') {
   lastRoundIdx = 1;
   peerDisconnected = false;
   lastRttMs = 0;
+  document.getElementById('rtt-badge').textContent = '-- ms';
   document.getElementById('rtt-badge').classList.toggle('hidden', mode !== 'host' && mode !== 'guest');
+  document.getElementById('round-meta').textContent =
+    mode === 'practice' ? 'SOLO RANGE' : `ROUND 1 • BO${bo}`;
+  document.getElementById('score-you').textContent = '0';
+  document.getElementById('score-opp').textContent = '0';
+  document.getElementById('zone-pill').textContent = 'BORDER PHASE 1 • 0:35';
+  document.getElementById('killfeed').replaceChildren();
+  document.getElementById('center-banner').classList.add('hidden');
+  document.getElementById('zone-warn').classList.add('hidden');
+  document.getElementById('stealth-badge').classList.add('hidden');
+  document.getElementById('zone-vignette').classList.remove('active');
+  document.getElementById('bush-vignette').classList.remove('active');
+  document.getElementById('flash-overlay').style.opacity = '0';
 
   resizeCanvas();
   engine = new GameEngine('game-canvas', mode, bo, aiDiff, selectedMap);

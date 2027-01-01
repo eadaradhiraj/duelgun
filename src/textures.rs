@@ -99,20 +99,16 @@ fn clamp_u8(v: i32) -> u8 {
 }
 
 fn set_px(buf: &mut [u8], tile: Tile, x: usize, y: usize, rgb: [u8; 3]) {
-    set_pxa(buf, tile, x, y, [rgb[0], rgb[1], rgb[2], 255]);
-}
-
-fn set_pxa(buf: &mut [u8], tile: Tile, x: usize, y: usize, rgba: [u8; 4]) {
     let idx = tile as usize;
     let ox = (idx % ATLAS_TILES_PER_ROW) * TILE_SIZE;
     let oy = (idx / ATLAS_TILES_PER_ROW) * TILE_SIZE;
     let px = ox + x;
     let py = oy + y;
     let i = (py * ATLAS_SIZE + px) * 4;
-    buf[i] = rgba[0];
-    buf[i + 1] = rgba[1];
-    buf[i + 2] = rgba[2];
-    buf[i + 3] = rgba[3];
+    buf[i] = rgb[0];
+    buf[i + 1] = rgb[1];
+    buf[i + 2] = rgb[2];
+    buf[i + 3] = 255;
 }
 
 fn shade(base: [u8; 3], delta: i32) -> [u8; 3] {
@@ -592,25 +588,20 @@ pub fn build_atlas_rgba() -> Vec<u8> {
             };
             set_px(&mut buf, Tile::JungleLeaves, x, y, jc_col);
 
-            // Dense hideable jungle bush (with crisp alpha=0 outer leaf notches!)
-            let corner_dist = (x as i32 - 7).abs() + (y as i32 - 7).abs();
-            let edge_hole = (x == 0 || x == 15 || y == 0 || y == 15) && (hash(xu, yu, 56) % 3 != 0);
-            let inner_hole = corner_dist >= 13 && (hash(xu, yu, 57) % 2 == 0);
-            if edge_hole || inner_hole {
-                set_pxa(&mut buf, Tile::JungleBush, x, y, [0, 0, 0, 0]);
+            // Dense hideable jungle bush (seamless opaque foliage so tiled clusters have no bright seam gaps)
+            let jb_h = hash(xu, yu, 58) % 12;
+            let jb_col = if jb_h < 2 {
+                [16, 44, 16]
+            } else if jb_h < 5 {
+                [28, 72, 24]
+            } else if jb_h < 9 {
+                [46, 108, 34]
+            } else if jb_h < 11 {
+                [68, 138, 44]
             } else {
-                let jb_h = hash(xu, yu, 58) % 10;
-                let jb_col = if jb_h < 2 {
-                    [20, 56, 20]
-                } else if jb_h < 5 {
-                    [34, 86, 28]
-                } else if jb_h < 8 {
-                    [50, 118, 38]
-                } else {
-                    [78, 152, 48]
-                };
-                set_px(&mut buf, Tile::JungleBush, x, y, jb_col);
-            }
+                [92, 162, 54]
+            };
+            set_px(&mut buf, Tile::JungleBush, x, y, jb_col);
 
             // Ancient mossy jungle temple stone brick
             let ms_moss = (hash(xu, yu, 59) % 3 == 0 && (sb_y == 0 || sb_x == 0 || y < 5))
